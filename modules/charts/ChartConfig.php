@@ -10,7 +10,8 @@
  * 以 _ 開頭的檔案（_template.ini）是範本，不會被當成 chart。
  *
  * ini 格式：
- *   [page]          整頁設定：source、default_days、max_days、quick_days、model.<機型> = "<機台名稱包含的字>"
+ *   [page]          整頁設定：source、default_days、max_days、quick_days、x_axis（time / category）、
+ *                   model.<機型> = "<機台名稱包含的字>"
  *   [db]            這張 chart 查資料用的資料庫連線：ip、port、name、user、password、charset
  *                   ip 沒填（或沒有 [db]）時沿用 AISLE 自己的資料庫（config/app.ini 的 [database]）
  *   [plot.<代號>]   一組圖：title、params、unit、single / newest / tbt、connect、ymin / ymax、<區塊>_ymin / <區塊>_ymax、
@@ -154,6 +155,16 @@ class ChartConfig
         return (int) array_get($this->page, 'max_days', 366);
     }
 
+    /**
+     * single 單台趨勢的 X 軸：time = 時間軸（依實際時間間隔，預設）；
+     * category = 文字座標軸（像 Excel，每個資料點等距排開，標籤仍是時間）
+     */
+    public function xAxis()
+    {
+        $v = strtolower(trim((string) array_get($this->page, 'x_axis', 'time')));
+        return $v === 'category' ? 'category' : 'time';
+    }
+
     /** 快速區間按鈕的天數 */
     public function quickDays()
     {
@@ -243,6 +254,10 @@ class ChartConfig
             if (array_key_exists($k, $this->page) && (!ctype_digit(trim((string) $this->page[$k])) || (int) $this->page[$k] < 1)) {
                 throw new RuntimeException($label . ' [page] ' . $k . ' 必須是正整數');
             }
+        }
+        $xAxis = strtolower(trim((string) array_get($this->page, 'x_axis', 'time')));
+        if (!in_array($xAxis, array('time', 'category', ''), true)) {
+            throw new RuntimeException($label . ' [page] x_axis 只能是 time 或 category');
         }
         if ($this->defaultDays() > $this->maxDays()) {
             throw new RuntimeException($label . ' [page] default_days 不可大於 max_days');

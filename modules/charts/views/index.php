@@ -134,6 +134,7 @@ window.AISLE_CHARTS = {
     tools:  <?php echo js($tools); ?>,
     models: <?php echo js((object) $models); ?>,
     focusTool: <?php echo js($focusTool); ?>,
+    xAxis:  <?php echo js($xAxis); ?>,
     urls: {
         tbt:    <?php echo js(url($module, 'tbt')); ?>
     }

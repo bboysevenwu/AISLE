@@ -241,6 +241,9 @@ def check_chart(name, errors, warnings):
         v = get('page', key) if parser.has_section('page') else ''
         if v and (not v.isdigit() or int(v) < 1):
             errors.append('%s [page] %s 必須是正整數' % (label, key))
+    x_axis = (get('page', 'x_axis') or 'time').lower() if parser.has_section('page') else 'time'
+    if x_axis not in ('time', 'category'):
+        errors.append('%s [page] x_axis 只能是 time 或 category' % label)
 
     if parser.has_section('db'):
         check_chart_db(label, parser, get, errors)

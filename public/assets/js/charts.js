@@ -581,12 +581,15 @@
         }
         var s = data[tool];
         var urls = $.isArray(s.Url) ? s.Url : null;
+        // ini [page] x_axis = "category"：文字座標軸，每個資料點等距排開（資料只放值，位置 = 第幾筆）
+        var category = CFG.xAxis === 'category';
         var series = [];
         $.each(group.params, function (pi, param) {
             var points = [];
             var col = s.Data[param] || [];
             for (var i = 0; i < s.Date.length; i++) {
-                points.push([s.Date[i], col[i] === undefined ? null : col[i]]);
+                var v = col[i] === undefined ? null : col[i];
+                points.push(category ? v : [s.Date[i], v]);
             }
             series.push({
                 name: param,
@@ -617,7 +620,7 @@
                     html = AISLE.escape(s.Date[p.dataIndex]);
                     idx = p.dataIndex;
                 }
-                html += '<br>' + p.marker + AISLE.escape(p.seriesName) + '：<b>' + fmt(p.value[1]) + '</b>';
+                html += '<br>' + p.marker + AISLE.escape(p.seriesName) + '：<b>' + fmt($.isArray(p.value) ? p.value[1] : p.value) + '</b>';
             });
             if (urls && idx !== null && safeUrl(urls[idx])) {
                 html += '<br><span style="color:' + INK_DIM + '">&gt; 點擊數據點開啟連結</span>';
@@ -625,14 +628,33 @@
             return html;
         };
         if (urls) {
-            box.urlInfo = { dates: s.Date, urls: urls, cols: $.map(group.params, function (p) { return [s.Data[p] || []]; }) };
+            box.urlInfo = { dates: s.Date, urls: urls, category: category, cols: $.map(group.params, function (p) { return [s.Data[p] || []]; }) };
         }
-        opt.xAxis = {
-            type: 'time',
-            axisLine: axisLine(),
-            axisLabel: { color: INK_DIM, hideOverlap: true, formatter: '{yyyy}-{MM}-{dd} {HH}:{mm}:{ss}' },
-            splitLine: { show: false }
-        };
+        if (category) {
+            // 標籤一樣是 Y-m-d H:i:s，分兩行（日期 / 時間）；點多時 ECharts 自動跳著顯示，不會擠在一起
+            opt.xAxis = {
+                type: 'category',
+                data: s.Date,
+                boundaryGap: false,
+                axisLine: axisLine(),
+                axisTick: { alignWithLabel: true, lineStyle: { color: AXIS } },
+                axisLabel: {
+                    color: INK_DIM,
+                    hideOverlap: true,
+                    formatter: function (v) { return String(v).replace(' ', '\n'); }
+                },
+                splitLine: { show: false }
+            };
+            opt.grid.bottom = 52;
+            opt.grid.right = 48;   // 最右邊的時間標籤置中在最後一點上，留空間不被切掉
+        } else {
+            opt.xAxis = {
+                type: 'time',
+                axisLine: axisLine(),
+                axisLabel: { color: INK_DIM, hideOverlap: true, formatter: '{yyyy}-{MM}-{dd} {HH}:{mm}:{ss}' },
+                splitLine: { show: false }
+            };
+        }
         var specs = specLines(group, 'single', tool);
         opt.yAxis = valueAxis(group, 'single', specs);
         opt.dataZoom = [{ type: 'inside' }];
@@ -895,7 +917,8 @@
                 if (v === null || v === undefined) {
                     continue;
                 }
-                var pt = box.chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [info.dates[i], v]);
+                // 文字座標軸用第幾筆定位（同一時間有兩筆也不會混淆）；時間軸用時間
+                var pt = box.chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [info.category ? i : info.dates[i], v]);
                 if (!pt) {
                     continue;
                 }

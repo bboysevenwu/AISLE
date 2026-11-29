@@ -60,6 +60,7 @@ class ChartsController extends Controller
             'models'     => $models,
             'modelRules' => $cfg->models(),
             'quickDays'  => $cfg->quickDays(),
+            'xAxis'      => $cfg->xAxis(),
             'focusTool'  => $focus,
             'start'      => date('Y-m-d', strtotime('-' . ($days - 1) . ' day')),
             'end'        => date('Y-m-d'),

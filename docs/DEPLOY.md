@@ -319,6 +319,18 @@ crontab -e
 4. `python scripts/python/check_config.py`（會逐一檢查每個項目的 spec 與機台覆蓋），再開啟「選機表 // TOOL SELECT」
 5. 想從選機表點數值格直接看某台的趨勢：該項目 `href` 寫 `"?m=<chart 頁面代號>&tool={tool}"`（charts 頁面也支援手動帶 `&tool=APAN01`、`&days=30`）
 
+## 17-4.（選用）啟用 MOR 降速 Analyzer
+
+不需要建資料表。
+
+1. 確認 `storage/cache` 可寫入（17-2 已設定過就不用再做）
+2. `config/scanner_mor.ini`：
+   - `[file.PAP]`、`[file.PAN]` 的 `path` 填各機型 MOR 文字檔在主機上的絕對路徑（Apache 要能讀）
+   - `[view] sample` 改成 `Off`
+   - 依需要調整 `[match]` 反查預設容差
+3. `config/config.ini`：預設只有 EE 能用（`[access]` EE 清單有 `scanner_mor`），ADMIN 一律可用
+4. `python scripts/python/check_config.py`（會試解析文字檔並列出格式錯誤的行），再以 EE 帳號開啟「圖表 // CHARTS → MOR 降速 // MOR」
+
 ## 18. 不能 git pull 時的更新方式（單檔更新）
 
 公司內只能開 GitHub 網頁複製文字時使用。每次更新會在 repo 的 `updates/` 放一個純文字更新檔，裡面包含這次新增、修改、刪除的所有檔案；在主機上貼成一個檔案，執行一次 `apply_update.py` 就全部更新完。

@@ -676,6 +676,121 @@ def check_tool_select(roles, errors, warnings):
         print('== 選機表 %s：機台 %d 台、分類 %d、項目 %d、數值 %s ==' % (m, len(tools), len(cats), items, status))
 
 
+MOR_NUM = r'([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)'
+RE_MOR_HEAD = re.compile(r'^([^,]+),([^,]+),(.*)$')
+RE_MOR_TOOL = re.compile(r'^[A-Z0-9_\-]{1,32}$')
+RE_MOR_XY = re.compile(r'XY-?corr\s*:\s*' + MOR_NUM + r'\s*(?:mm)?\s*,\s*' + MOR_NUM, re.I)
+RE_MOR_LW = re.compile(r'Length\s*/\s*Width\s*:\s*' + MOR_NUM + r'\s*(?:mm)?\s*,\s*' + MOR_NUM, re.I)
+
+
+def mor_line_error(line, models):
+    """MOR 文字檔一行的錯誤原因；正確回傳空字串（規則同 modules/scanner_mor/MorReader.php）"""
+    m = RE_MOR_HEAD.match(line)
+    if not m:
+        return '缺少「機台, Slot,」欄位'
+    tool = m.group(1).strip().upper()
+    if not RE_MOR_TOOL.match(tool):
+        return '機台代號格式錯誤'
+    if not [x for x in models if x in tool]:
+        return '機台代號不含任何機型（%s）' % ' / '.join(models)
+    rest = m.group(3)
+    if not RE_MOR_XY.search(rest):
+        return '找不到 XY-corr 的兩個數字'
+    lw = RE_MOR_LW.search(rest)
+    if not lw:
+        return '找不到 Length/Width 的兩個數字'
+    if float(lw.group(1)) <= 0 or float(lw.group(2)) <= 0:
+        return 'Length / Width 必須大於 0'
+    return ''
+
+
+def check_scanner_mor(errors, warnings):
+    """MOR 降速 Analyzer 設定"""
+    label = 'config/scanner_mor.ini'
+    path = os.path.join(ROOT, 'config', 'scanner_mor.ini')
+    if not os.path.isfile(path):
+        errors.append('找不到 %s' % label)
+        return
+    parser = RawConfigParser()
+    try:
+        with open(path) as fp:
+            parser.readfp(fp)
+    except Exception as e:  # noqa
+        errors.append('%s 解析失敗：%s' % (label, e))
+        return
+
+    def sget(section, key):
+        return unquote(parser.get(section, key)) if parser.has_option(section, key) else ''
+
+    models = []
+    if parser.has_section('models'):
+        for opt in parser.options('models'):
+            code = opt.upper()
+            if not re.match(r'^[A-Z0-9_]{1,16}$', code):
+                errors.append('%s [models] 代號只能是英數字：%s' % (label, opt))
+            else:
+                models.append(code)
+    if not models:
+        errors.append('%s 的 [models] 沒有任何機型' % label)
+
+    ranges = (('wafer', 'diameter', 1, 1000), ('wafer', 'grid', 0, 1000), ('wafer', 'margin', 0, 500),
+              ('match', 'center_tol', 0, 50), ('match', 'area_tol', 0, 100),
+              ('match', 'cover_eps', 0, 5), ('match', 'max_rows', 1, 1000))
+    for sec, key, lo, hi in ranges:
+        v = sget(sec, key)
+        if v == '':
+            continue
+        try:
+            f = float(v)
+        except ValueError:
+            errors.append('%s [%s] %s 必須是數字：%s' % (label, sec, key, v))
+            continue
+        if f < lo or f > hi:
+            errors.append('%s [%s] %s 必須介於 %s ~ %s' % (label, sec, key, lo, hi))
+
+    sample = sget('view', 'sample').lower() in ('1', 'on', 'yes', 'true')
+    if sample:
+        warnings.append('%s [view] sample = On：目前顯示範例資料，填好 [file.*] path 後請改成 Off' % label)
+
+    for m in models:
+        sec = 'file.' + m
+        fpath = sget(sec, 'path')
+        if fpath == '':
+            if not sample:
+                warnings.append('%s [%s] path 未設定' % (label, sec))
+            continue
+        if not os.path.isabs(fpath):
+            errors.append('%s [%s] path 必須是絕對路徑：%s' % (label, sec, fpath))
+            continue
+        if not os.path.isfile(fpath):
+            (warnings if sample else errors).append('%s [%s] 找不到文字檔：%s' % (label, sec, fpath))
+            continue
+        try:
+            with open(fpath, 'rb') as fp:
+                text = fp.read()
+        except IOError as e:
+            errors.append('%s [%s] 文字檔無法讀取：%s（%s）' % (label, sec, fpath, e))
+            continue
+        if text[:3] == b'\xef\xbb\xbf':
+            text = text[3:]
+        good = 0
+        bad = []
+        for no, raw in enumerate(re.split(br'\r\n|\r|\n', text), 1):
+            line = raw.strip().decode('utf-8', 'replace')
+            if line == '' or line[0] in '#;':
+                continue
+            reason = mor_line_error(line, models)
+            if reason:
+                bad.append((no, reason))
+            else:
+                good += 1
+        print('  MOR %s：%s，%d 筆降速區，%d 行格式錯誤' % (m, fpath, good, len(bad)))
+        for no, reason in bad[:5]:
+            warnings.append('%s 第 %d 行略過：%s' % (fpath, no, reason))
+        if len(bad) > 5:
+            warnings.append('%s 另有 %d 行格式錯誤未列出' % (fpath, len(bad) - 5))
+
+
 def main():
     errors = []
     warnings = []
@@ -808,6 +923,8 @@ def main():
         check_tool_board(seen, errors, warnings)
     if 'tool_select' in pages:
         check_tool_select(roles, errors, warnings)
+    if 'scanner_mor' in pages:
+        check_scanner_mor(errors, warnings)
 
     print('== 身份可用頁面 ==')
     for role in roles:

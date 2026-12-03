@@ -832,3 +832,69 @@ input.ts-dd-search { padding: 4px 8px; font-size: 14px; margin-bottom: 6px; }
 .ts-root.ts-full-native { width: 100%; height: 100%; }
 .ts-root.ts-full .ts-panel { margin-bottom: 0; }
 body.ts-body-full { overflow: hidden; }
+
+/* ---------- MOR 降速 Analyzer（modules/scanner_mor） ---------- */
+.mor-sheets { align-items: flex-end; }
+.mor-export { margin-left: auto; margin-bottom: 4px; }
+.mor-export .ts-dd-panel { left: auto; right: 0; width: 180px; }
+.mor-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin-bottom: 10px; }
+.mor-field label { display: block; margin-bottom: 3px; color: #008f11; font-size: 12px; letter-spacing: 1px; }
+.mor-field.mor-checks label, .mor-field .ts-check { display: inline; margin-right: 12px; font-size: 14px; color: #00ff41; letter-spacing: 0; }
+.mor-checks { padding-bottom: 6px; }
+.mor-info { padding-bottom: 6px; }
+.mor-seg .btn { margin-right: -1px; }
+.mor-seg .btn.is-on { background: #00b82e; border-color: #00b82e; color: #000; font-weight: bold; }
+input.mor-num { width: 96px; padding: 5px 8px; font-size: 14px; }
+.mor-tool-btn { min-width: 160px; }
+.ts-dd-item.is-current { background: #003b00; font-weight: bold; }
+.mor-body { display: flex; gap: 16px; align-items: flex-start; }
+.mor-left { flex: 0 0 40%; max-width: 560px; min-width: 280px; }
+.mor-wafer-bar { margin-bottom: 4px; font-size: 13px; }
+#mor-sheet-match .mor-left { flex-basis: 36%; max-width: 500px; }
+#mor-sheet-match .mor-table { font-size: 12px; }
+#mor-sheet-match .mor-table th, #mor-sheet-match .mor-table td { padding: 5px 5px; }
+.mor-wafer-bar .ts-check { font-size: 13px; }
+.mor-right { flex: 1 1 auto; min-width: 0; }
+.mor-right .pi-table-wrap { max-height: 600px; overflow: auto; }
+.mor-wafer { position: relative; width: 100%; border: 1px solid #003b00; background: #000; }
+.mor-svg { display: block; width: 100%; height: auto; }
+.mor-gridline { stroke: #003b00; stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.mor-axis { stroke: #008f11; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.mor-tick { fill: #008f11; }
+.mor-wafer-fill { fill: #001a07; stroke: none; }
+.mor-wafer-circle { fill: none; stroke: #00b82e; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.mor-notch { fill: #000; stroke: #00b82e; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mor-rect { fill: #00ff41; fill-opacity: 0.28; stroke: #00ff41; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.mor-rect:hover { fill-opacity: 0.45; }
+.mor-label { fill: #b6ffc8; pointer-events: none; }
+.mor-need { fill: none; stroke: #ffb000; stroke-width: 2; stroke-dasharray: 6 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mor-hl { pointer-events: none; }
+.mor-rect-hl { fill: #00ff41; fill-opacity: 0.75; stroke: #ffffff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mor-label-hl { fill: #ffffff; font-weight: bold; }
+.mor-tip {
+    position: absolute; z-index: 5; padding: 6px 9px; border: 1px solid #00ff41; background: rgba(0, 26, 7, 0.95);
+    color: #00ff41; font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none;
+}
+.mor-table { font-size: 13px; }
+.mor-table th, .mor-table td { padding: 6px 7px; }
+.mor-table td, .mor-table th { text-align: right; white-space: nowrap; }
+.mor-table td:first-child, .mor-table th:first-child { text-align: left; }
+.mor-table tbody tr { cursor: pointer; }
+.mor-table tbody tr.is-pin td { box-shadow: inset 0 1px 0 #00ff41, inset 0 -1px 0 #00ff41; }
+.mor-table tbody tr.is-hl td { background: #00ff41; color: #000; }
+.mor-table tbody tr.is-hl td a, .mor-table tbody tr.is-hl td .dim { color: #000; }
+.mor-warn { color: #ffb000; cursor: help; }
+.mor-swatch { display: inline-block; width: 10px; height: 10px; vertical-align: middle; }
+.mor-type-both { font-weight: bold; }
+.mor-hint { margin-top: 8px; font-size: 12px; line-height: 1.6; }
+.mor-summary { margin-bottom: 6px; }
+.mor-bad { margin-bottom: 8px; color: #ffb000; font-size: 13px; }
+.mor-bad-list { margin-top: 6px; padding: 8px; border: 1px dashed #ffb000; max-height: 260px; overflow: auto; color: #ffb000; }
+.mor-bad-file { font-weight: bold; margin-top: 4px; }
+.mor-bad-line { margin: 3px 0 6px 10px; }
+.mor-bad-line code { color: #b6ffc8; word-break: break-all; }
+.mor-bad-no { color: #00ff41; }
+@media (max-width: 900px) {
+    .mor-body { flex-direction: column; }
+    .mor-left { flex: none; width: 100%; max-width: none; }
+}

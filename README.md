@@ -25,7 +25,8 @@ AISLE/
 │   ├── tool_board.ini         # 借機 / PM 看板共用設定：機型、類別顏色、可用率、PM JSON 路徑（見第 12 節）
 │   ├── tool_board/<機型>.ini  # 借機 / PM 看板各機型：機台清單、可編輯成員、WIP 處理方式
 │   ├── tool_select.ini        # 選機表共用設定：機型、超規底色、狀態底色（見第 13 節）
-│   └── tool_select/<機型>.ini # 選機表各機型：機台、分類、項目、spec（可依機台覆蓋）、數值 JSON 路徑
+│   ├── tool_select/<機型>.ini # 選機表各機型：機台、分類、項目、spec（可依機台覆蓋）、數值 JSON 路徑
+│   └── scanner_mor.ini        # MOR 降速 Analyzer：各機型文字檔路徑、晶圓底圖、反查預設容差（見第 14 節）
 ├── charts/                    # ★ 每張圖表兩個同名檔案（見第 10 節）
 │   ├── _template.ini / .php   #   新圖表範本（_ 開頭不會被當成圖表）
 │   └── M1BF.ini / M1BF.php    #   範例：<名稱>.ini 畫什麼、<名稱>.php 寫 SQL
@@ -809,3 +810,65 @@ view     = "EE,PE"          ; 項目層級：只有 EE、PE（與 ADMIN）看得
 ![tool select](docs/screenshots/tool_select.png)
 
 ![tool select tool menu](docs/screenshots/tool_select_tool_menu.png)
+
+## 14. MOR 降速 Analyzer（`?m=scanner_mor`）
+
+Scanner MOR 降速區分析，選單在「圖表 // CHARTS」底下的「MOR 降速 // MOR」。**只給 EE（與 ADMIN）**，頁面唯讀。頁面分兩個分頁，使用者自己切換（記住上次的分頁；網址 `&sheet=tool` / `&sheet=match` 可直接指定）：
+
+- **功能1 // BY TOOL**：選機型、機台。左邊是 300mm 晶圓底圖，畫出該台所有 slot 的降速區；右邊是降速區列表（點表頭排序）。滑鼠移到區塊或表格列，兩邊同時高亮；點一下固定（同時只固定一個），再點一次或按 Esc 取消。網址可帶 `&model=PAN&tool=APAN01`
+- **功能2 // 反查相似 MOR**：輸入中心 X / Y、Length / Width，**不分機型**找出有符合 MOR 的機台
+  - **相近**：中心 X、Y 各在容差內（預設 ±5 mm）、面積差在容差內（預設 ±10%）、**長邊方向相同**（正方形兩種方向都算）
+  - **涵蓋**：既有降速區把輸入的範圍整個包住
+  - 兩種可勾選，都勾時符合任一種就列出；「符合方式」欄顯示 兩者 / 涵蓋 / 相近
+  - 排序：兩者 → 涵蓋 → 相近；同類依「中心距離 ÷ 中心容差 + |面積差%| ÷ 面積容差」由小到大
+  - 每台機台預設只列最像的一筆（機台後面的 `(+N)` 表示還有幾筆），勾「每台列全部 slot」全部列出
+  - 晶圓圖：橘色虛線框 = 輸入範圍，命中的區域依機台上色；預設放大到查詢結果，可取消改看整片晶圓。點機台名稱切到功能1 看該台
+  - Scan / Step speed 只顯示，不參與比對
+- **匯出原始檔**（右上角）：選 2000 (PAP) / 1980 (PAN)，下載 `[file.<機型>]` 指定的文字檔（原封不動）
+
+| 檔案 | 用途 |
+|---|---|
+| `config/config.ini` `[page.scanner_mor]` | 頁面登記；只有 EE 在 `[access]`（ADMIN 是 `*`） |
+| `config/scanner_mor.ini` | 機型、各機型文字檔路徑、晶圓底圖格線、反查預設容差、範例資料開關 |
+| `modules/scanner_mor/` | controller（頁面 / 資料 / 反查 / 匯出）、設定（MorConfig）、文字檔解析（MorReader）、比對（MorMatcher）、view |
+| `public/assets/js/scanner_mor.js` | 分頁、SVG 晶圓圖、雙向高亮、機台下拉、反查 |
+| `storage/cache/` | 文字檔解析快取（檔案修改時間或大小改變才重新解析） |
+
+不需要建資料表，也不連資料庫。
+
+**文字檔格式**（一行一筆）
+
+```
+APAN01, Slot0, XY-corr: 130.00mm, 60.00mm, Length/Width: 26.00mm, 8.00mm, Area: 208.00 mm^2, Scan speed: 400.0 mm/s, Step speed: 3000.0 mm/s
+```
+
+- 座標原點 (0,0) = 晶圓中心，X 向右、Y 向上為正，notch 在下方；XY-corr = 降速區中心點；Length = X 方向、Width = Y 方向。降速區可以超出 300mm 晶圓（照實畫出，畫布自動放大）
+- 依關鍵字解析：多餘空白、大小寫、CRLF、UTF-8 BOM 都可以；必要欄位是機台、Slot、XY-corr、Length/Width（> 0）；Area 沒有就用 L × W（表格標 `*`），和 L × W 差超過 1% 標 ⚠
+- 空白行、`#` 或 `;` 開頭的行跳過；格式錯誤的行略過，頁面顯示「略過 N 行格式錯誤」，**明細（行號、原因、原文）只有 ADMIN 看得到**
+- 同一台同一個 slot 有多行：每一行都是有效的降速區，全部畫出
+- 每一行屬於哪個機型依**機台代號**判斷（含 PAN → 1980、含 PAP → 2000），放錯檔案也會歸到正確機型（表格標 ⚠ 說明）；代號兩者都不含算格式錯誤
+
+**設定**（`config/scanner_mor.ini`）
+
+```ini
+[models]
+PAP = "2000 (PAP)"
+PAN = "1980 (PAN)"
+
+[file.PAP]
+path = "/data/mor/MOR_PAP.txt"     ; web 主機本機絕對路徑，Apache 要能讀
+
+[file.PAN]
+path = "/data/mor/MOR_PAN.txt"
+
+[match]
+center_tol = 5      ; 相近：中心 X、Y 容差 mm（頁面上可改）
+area_tol   = 10     ; 相近：面積容差 %（頁面上可改）
+
+[view]
+sample = Off        ; On = 用內建範例資料看畫面
+```
+
+![MOR by tool](docs/screenshots/scanner_mor_tool.png)
+
+![MOR match](docs/screenshots/scanner_mor_match.png)

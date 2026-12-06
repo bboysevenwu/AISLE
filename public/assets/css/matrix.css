@@ -898,3 +898,59 @@ input.mor-num { width: 96px; padding: 5px 8px; font-size: 14px; }
     .mor-body { flex-direction: column; }
     .mor-left { flex: none; width: 100%; max-width: none; }
 }
+
+/* ---------- Scanner Monitor Control Board（modules/scanner_monitor） ---------- */
+.smon-sum-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.smon-h { color: #00ff41; font-weight: bold; letter-spacing: 1px; }
+.smon-seg .btn { margin-right: -1px; }
+.smon-sum { margin-bottom: 18px; overflow-x: auto; }
+.smon-table { border-collapse: collapse; font-size: 14px; width: 100%; }
+.smon-table th, .smon-table td { padding: 4px 8px; border: 1px solid #0a4d1a; text-align: center; white-space: nowrap; }
+.smon-table th { background: #002b0c; color: #00ff41; font-weight: bold; letter-spacing: 1px; position: sticky; top: 0; z-index: 1; }
+.smon-table .smon-left { text-align: left; }
+.smon-table tbody tr:hover td { box-shadow: inset 0 0 0 9999px rgba(0, 255, 65, 0.06); }
+.smon-sum-table td.smon-chips { white-space: normal; }
+.smon-r-oos td { background: #3a0000; }
+.smon-r-ooc td { background: #3a2a00; }
+.smon-small { font-size: 12px; }
+.smon-chip { display: inline-block; padding: 0 6px; margin: 1px 4px 1px 0; border-radius: 2px; font-size: 13px; line-height: 1.5; white-space: nowrap; }
+.smon-c-oos { background: #8B0000; color: #fff; font-weight: bold; }
+.smon-c-ooc { background: #7A5A00; color: #fff; }
+.smon-c-due { background: #b38f00; color: #000; }
+.smon-c-over { color: #00ff41; padding-left: 0; }
+.smon-c-done { background: #003b10; color: #b6ffc8; }
+.smon-c-pend { background: #003F7A; color: #fff; }
+.smon-c-pend.smon-c-pwarn { background: #b38f00; color: #000; }
+.smon-ok { color: #00ff41; }
+.smon-bad, .smon-stale, .smon-warn { color: #ffb000; }
+.smon-warn { cursor: help; }
+.smon-over { color: #00ff41; }
+a.smon-go, a.smon-mx-go, a.smon-mx-head { text-decoration: none; }
+a.smon-go:hover .smon-chip, a.smon-mx-go:hover .smon-chip { text-decoration: underline; }
+.smon-matrix td.smon-mx-oos { background: #2a0000; }
+.smon-matrix td.smon-mx-ooc { background: #2a1f00; }
+.smon-tabs { margin-bottom: 8px; }
+.smon-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; vertical-align: 1px; }
+.smon-dot-oos { background: #ff3b3b; }
+.smon-dot-ooc { background: #ffb000; }
+.smon-dot-due { background: #e6d200; }
+.smon-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 8px; font-size: 14px; }
+.smon-field { white-space: nowrap; }
+.smon-field select { display: inline-block; width: auto; margin: 0 0 0 6px; padding: 2px 6px; background: #000; color: #00ff41; border: 1px solid #008f11; font-family: inherit; }
+.smon-info { margin-left: auto; font-size: 13px; }
+.smon-wrap { overflow: auto; border: 1px solid #003b00; background: #000a03; }
+.smon-sheet-table td.smon-v { text-align: right; min-width: 70px; }
+.smon-v a { color: inherit; text-decoration: none; display: block; }
+.smon-v a:hover { text-decoration: underline; text-shadow: none; }
+.smon-sheet-table td.smon-oos { background: #8B0000; color: #fff; font-weight: bold; }
+.smon-sheet-table td.smon-ooc { background: #7A5A00; color: #fff; }
+.smon-nojudge { color: #4f8a5d; }
+.smon-last td.smon-v { opacity: 0.6; }
+.smon-lot { font-size: 12px; }
+.smon-empty { padding: 12px; }
+.smon-hint { margin-top: 8px; font-size: 12px; line-height: 1.6; }
+.smon-flash td { animation: smon-flash 0.4s ease-in-out 4 alternate; }
+@keyframes smon-flash { from { box-shadow: inset 0 0 0 9999px rgba(0, 255, 65, 0); } to { box-shadow: inset 0 0 0 9999px rgba(0, 255, 65, 0.3); } }
+.smon-root.smon-full { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30; overflow: auto; padding: 10px 14px; background: #000; }
+.smon-root.smon-full-native { width: 100%; height: 100%; }
+.smon-root.smon-full .smon-panel { margin-bottom: 0; }

@@ -791,6 +791,132 @@ def check_scanner_mor(errors, warnings):
             warnings.append('%s 另有 %d 行格式錯誤未列出' % (fpath, len(bad) - 5))
 
 
+RE_MON = re.compile(r'^monitor\.([a-z0-9_]{1,32})$')
+RE_MON_PLOT = re.compile(r'^monitor\.([a-z0-9_]{1,32})\.plot\.([a-z][a-z0-9_]{0,63})$')
+
+
+def check_scanner_monitor(roles, chart_lower, errors, warnings):
+    """Scanner Monitor Control Board 設定"""
+    label = 'config/scanner_monitor.ini'
+    path = os.path.join(ROOT, 'config', 'scanner_monitor.ini')
+    if not os.path.isfile(path):
+        errors.append('找不到 %s' % label)
+        return
+    parser = RawConfigParser()
+    parser.optionxform = str
+    try:
+        with open(path) as fp:
+            parser.readfp(fp)
+    except Exception as e:  # noqa
+        errors.append('%s 解析失敗：%s' % (label, e))
+        return
+
+    def sget(section, key):
+        return unquote(parser.get(section, key)) if parser.has_option(section, key) else ''
+
+    for key, lo, hi in (('refresh_sec', 0, 86400), ('pending_warn_hours', 0, 100000),
+                        ('stale_hours', 0, 100000), ('due_warn_hours', 0, 100000)):
+        v = sget('page', key)
+        if v == '':
+            continue
+        try:
+            f = float(v)
+        except ValueError:
+            errors.append('%s [page] %s 必須是數字：%s' % (label, key, v))
+            continue
+        if f < lo or f > hi:
+            errors.append('%s [page] %s 必須介於 %s ~ %s' % (label, key, lo, hi))
+        elif key == 'refresh_sec' and 0 < f < 30:
+            warnings.append('%s [page] refresh_sec 最小 30 秒，會當成 30' % label)
+    sample = sget('page', 'sample').lower() in ('1', 'on', 'yes', 'true')
+    if sample:
+        warnings.append('%s [page] sample = On：目前顯示範例資料，填好各 monitor 的 json_path 後請改成 Off' % label)
+    models = {}
+    if parser.has_section('page'):
+        for opt in parser.options('page'):
+            if opt.startswith('model.') and opt[6:] and sget('page', opt):
+                models[opt[6:]] = sget('page', opt)
+
+    monitors = []
+    plot_secs = {}
+    for section in parser.sections():
+        if section == 'page':
+            continue
+        m = RE_MON.match(section)
+        if m:
+            monitors.append(m.group(1))
+            continue
+        m = RE_MON_PLOT.match(section)
+        if m:
+            plot_secs.setdefault(m.group(1), []).append(section)
+            continue
+        errors.append('%s 區段名稱錯誤：[%s]，應為 [page]、[monitor.<小寫代號>] 或 [monitor.<代號>.plot.<小寫代號>]' % (label, section))
+    if not monitors:
+        warnings.append('%s 沒有任何 [monitor.<代號>]' % label)
+    for key in plot_secs:
+        if key not in monitors:
+            errors.append('%s 有 [monitor.%s.plot.…] 但沒有 [monitor.%s]' % (label, key, key))
+
+    import json
+    for key in monitors:
+        sec = 'monitor.' + key
+        where = '%s [%s]' % (label, sec)
+        for opt in parser.options(sec):
+            if opt == 'max_days' or opt.startswith('max_days.'):
+                v = sget(sec, opt)
+                if v and (not v.isdigit() or int(v) < 1):
+                    errors.append('%s %s 必須是正整數（天）：%s' % (where, opt, v))
+                if opt.startswith('max_days.') and not opt[9:].strip():
+                    errors.append('%s %s 格式錯誤，應為 max_days.<機台>' % (where, opt))
+        if parser.has_option(sec, 'view'):
+            for r in split_list(sget(sec, 'view')):
+                if r.upper() not in roles:
+                    errors.append('%s view 的身份 %s 未定義於 config.ini [roles]' % (where, r))
+
+        if parser.has_option(sec, 'chart'):
+            chart = sget(sec, 'chart')
+        else:
+            chart = chart_lower.get(key, '')
+        if chart:
+            if chart.lower() not in chart_lower:
+                errors.append('%s chart = "%s"，但找不到 charts/%s.ini' % (where, chart, chart))
+            if key in plot_secs:
+                warnings.append('%s 有對應 chart（%s），[monitor.%s.plot.*] 不會使用' % (where, chart, key))
+        else:
+            for psec in plot_secs.get(key, []):
+                if not split_list(sget(psec, 'params')):
+                    errors.append('%s [%s] 沒有設定 params' % (label, psec))
+                check_spec(label, psec, parser, sget, errors,
+                           check_chart_target(label, psec, parser, sget, errors), models)
+            if key not in plot_secs:
+                warnings.append('%s 沒有對應 chart，也沒有 [monitor.%s.plot.*]：只顯示數值、不判斷 OOC / OOS' % (where, key))
+
+        jpath = sget(sec, 'json_path')
+        if jpath == '':
+            if not sample:
+                warnings.append('%s json_path 未設定' % where)
+            continue
+        if not os.path.isabs(jpath):
+            errors.append('%s json_path 必須是絕對路徑：%s' % (where, jpath))
+            continue
+        if not os.path.isfile(jpath):
+            (warnings if sample else errors).append('%s 找不到 JSON 檔：%s' % (where, jpath))
+            continue
+        try:
+            with open(jpath, 'rb') as fp:
+                text = fp.read()
+            if text[:3] == b'\xef\xbb\xbf':
+                text = text[3:]
+            data = json.loads(text.decode('utf-8'))
+        except (IOError, ValueError) as e:
+            hint = '（看起來是單引號格式，請產生端改用 json.dump）' if b"'" in text and b'"' not in text else ''
+            errors.append('%s JSON 檔無法解析：%s（%s）%s' % (where, jpath, e, hint))
+            continue
+        tools = data.get('data', data) if isinstance(data, dict) else {}
+        n = len([t for t in tools if t != 'updated' and isinstance(tools[t], dict)]) if isinstance(tools, dict) else 0
+        print('  Monitor %s：%s，%d 台機台' % (key, jpath, n))
+
+
 def main():
     errors = []
     warnings = []
@@ -925,6 +1051,8 @@ def main():
         check_tool_select(roles, errors, warnings)
     if 'scanner_mor' in pages:
         check_scanner_mor(errors, warnings)
+    if 'scanner_monitor' in pages:
+        check_scanner_monitor(roles, lower, errors, warnings)
 
     print('== 身份可用頁面 ==')
     for role in roles:

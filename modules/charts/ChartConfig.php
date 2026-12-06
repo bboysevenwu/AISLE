@@ -85,20 +85,31 @@ class ChartConfig
         return null;
     }
 
-    public function __construct($name)
+    /**
+     * @param string     $name  chart 名稱（讀 charts/<名稱>.ini）
+     * @param array|null $ini   （選用）直接給已解析好的 ini 陣列（[page] / [plot.x]），不讀檔；
+     *                          Scanner Monitor 用它解析自己 ini 裡「寫法同 charts」的 spec
+     * @param string     $label （選用）$ini 的來源名稱，用在錯誤訊息
+     */
+    public function __construct($name, $ini = null, $label = null)
     {
         if (!preg_match(self::NAME_PATTERN, $name)) {
             throw new RuntimeException('chart 名稱格式錯誤：' . $name);
         }
         $this->name = $name;
-        $this->file = self::dir() . '/' . $name . '.ini';
-        $label = 'charts/' . $name . '.ini';
-        if (!is_file($this->file)) {
-            throw new RuntimeException('找不到 ' . $label);
-        }
-        $ini = parse_ini_file($this->file, true);
-        if ($ini === false) {
-            throw new RuntimeException($label . ' 解析失敗，請檢查引號與語法');
+        if ($ini !== null) {
+            $this->file = '';
+            $label = $label !== null ? $label : $name;
+        } else {
+            $this->file = self::dir() . '/' . $name . '.ini';
+            $label = 'charts/' . $name . '.ini';
+            if (!is_file($this->file)) {
+                throw new RuntimeException('找不到 ' . $label);
+            }
+            $ini = parse_ini_file($this->file, true);
+            if ($ini === false) {
+                throw new RuntimeException($label . ' 解析失敗，請檢查引號與語法');
+            }
         }
 
         $plotSections = array();

@@ -280,3 +280,27 @@ body.theme-light .mor-warn, body.theme-light .mor-bad { color: #b26a00; }
 body.theme-light .mor-bad-list { border-color: #b26a00; color: #b26a00; background: #fff9ec; }
 body.theme-light .mor-bad-line code { color: #00591a; }
 body.theme-light .mor-bad-no { color: #00591a; }
+
+/* ---------- Scanner Monitor Control Board ---------- */
+body.theme-light .smon-h { color: #00591a; }
+body.theme-light .smon-table th, body.theme-light .smon-table td { border-color: #b8dcc0; }
+body.theme-light .smon-table th { background: #d9f0de; color: #00591a; }
+body.theme-light .smon-table tbody tr:hover td { box-shadow: inset 0 0 0 9999px rgba(0, 128, 26, 0.06); }
+body.theme-light .smon-r-oos td { background: #ffe0e0; }
+body.theme-light .smon-r-ooc td { background: #fff3cc; }
+body.theme-light .smon-c-oos { background: #FF9C9C; color: #000; }
+body.theme-light .smon-c-ooc { background: #FFE08A; color: #000; }
+body.theme-light .smon-c-due { background: #f5d76e; color: #000; }
+body.theme-light .smon-c-over, body.theme-light .smon-over, body.theme-light .smon-ok { color: #00591a; }
+body.theme-light .smon-c-done { background: #cdeed6; color: #00591a; }
+body.theme-light .smon-c-pend { background: #2c6fb5; color: #fff; }
+body.theme-light .smon-c-pend.smon-c-pwarn { background: #f5d76e; color: #000; }
+body.theme-light .smon-bad, body.theme-light .smon-stale, body.theme-light .smon-warn { color: #b26a00; }
+body.theme-light .smon-matrix td.smon-mx-oos { background: #fff0f0; }
+body.theme-light .smon-matrix td.smon-mx-ooc { background: #fff9e6; }
+body.theme-light .smon-field select { background: #fff; color: #00591a; border-color: #7fbf8e; }
+body.theme-light .smon-wrap { border-color: #7fbf8e; background: #fff; }
+body.theme-light .smon-sheet-table td.smon-oos { background: #FF9C9C; color: #000; }
+body.theme-light .smon-sheet-table td.smon-ooc { background: #FFE08A; color: #000; }
+body.theme-light .smon-nojudge { color: #7aa886; }
+body.theme-light .smon-root.smon-full { background: #f2fbf4; }

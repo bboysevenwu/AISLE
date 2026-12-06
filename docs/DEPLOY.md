@@ -331,6 +331,17 @@ crontab -e
 3. `config/config.ini`：預設只有 EE 能用（`[access]` EE 清單有 `scanner_mor`），ADMIN 一律可用
 4. `python scripts/python/check_config.py`（會試解析文字檔並列出格式錯誤的行），再以 EE 帳號開啟「圖表 // CHARTS → MOR 降速 // MOR」
 
+## 17-5.（選用）啟用 Scanner Monitor Control Board
+
+不需要建資料表。
+
+1. 每個 monitor 準備一個 JSON 檔（產生端用 Python `json.dump` 輸出，格式見 README 第 15 節），放在 web 主機上 Apache 讀得到的位置
+2. `config/scanner_monitor.ini`：
+   - 每個 monitor 一段 `[monitor.<代號>]`：`json_path` 填絕對路徑、`chart` 填對應的 charts 名稱（沒有就留 `""` 並在 `[monitor.<代號>.plot.<key>]` 寫 spec）、`max_days` 填過機期限天數（個別機台 `max_days.<機台>`）
+   - `[page] sample` 改成 `Off`；依需要調整 `refresh_sec`、`pending_warn_hours`、`stale_hours`、`due_warn_hours`
+3. `config/config.ini`：預設只有 EE 能用（`[access]` EE 清單有 `scanner_monitor`），ADMIN 一律可用
+4. `python scripts/python/check_config.py`（會試解析每個 JSON 檔），再以 EE 帳號開啟「圖表 // CHARTS → Scanner Monitor」
+
 ## 18. 不能 git pull 時的更新方式（單檔更新）
 
 公司內只能開 GitHub 網頁複製文字時使用。每次更新會在 repo 的 `updates/` 放一個純文字更新檔，裡面包含這次新增、修改、刪除的所有檔案；在主機上貼成一個檔案，執行一次 `apply_update.py` 就全部更新完。

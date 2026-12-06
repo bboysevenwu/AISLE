@@ -26,7 +26,8 @@ AISLE/
 │   ├── tool_board/<機型>.ini  # 借機 / PM 看板各機型：機台清單、可編輯成員、WIP 處理方式
 │   ├── tool_select.ini        # 選機表共用設定：機型、超規底色、狀態底色（見第 13 節）
 │   ├── tool_select/<機型>.ini # 選機表各機型：機台、分類、項目、spec（可依機台覆蓋）、數值 JSON 路徑
-│   └── scanner_mor.ini        # MOR 降速 Analyzer：各機型文字檔路徑、晶圓底圖、反查預設容差（見第 14 節）
+│   ├── scanner_mor.ini        # MOR 降速 Analyzer：各機型文字檔路徑、晶圓底圖、反查預設容差（見第 14 節）
+│   └── scanner_monitor.ini    # Scanner Monitor Control Board：各 monitor 的 JSON 路徑、對應 chart、過機期限（見第 15 節）
 ├── charts/                    # ★ 每張圖表兩個同名檔案（見第 10 節）
 │   ├── _template.ini / .php   #   新圖表範本（_ 開頭不會被當成圖表）
 │   └── M1BF.ini / M1BF.php    #   範例：<名稱>.ini 畫什麼、<名稱>.php 寫 SQL
@@ -872,3 +873,76 @@ sample = Off        ; On = 用內建範例資料看畫面
 ![MOR by tool](docs/screenshots/scanner_mor_tool.png)
 
 ![MOR match](docs/screenshots/scanner_mor_match.png)
+
+## 15. Scanner Monitor Control Board（`?m=scanner_monitor`）
+
+所有 scanner monitor（M1BF、BSLr…）的控片狀態總覽，選單在「圖表 // CHARTS」底下。**目前只給 EE（與 ADMIN）**，頁面唯讀，不連資料庫。
+
+- **一個 monitor = 一個 JSON 檔**，在 `config/scanner_monitor.ini` 加一段 `[monitor.<代號>]` 就多一個 monitor，刪掉整段就移除
+- **總表**（最上面）：每個 monitor 一列，列出 OOS / OOC / 待量測 / 即將到期 / 已逾期的機台數與「需注意機台」；有 OOS 整列紅底、有 OOC 橘底。可切換成「機台 × Monitor」矩陣。點機台或 monitor 跳到該頁籤並閃一下那台
+- **每個 monitor 一個頁籤**：機台、量測狀態、In_tool / In_db 時間與 lot、過機期限、各參數值、判定；可篩選機型、只看超規 / 待量測 / 即將到期或逾期。有對應 chart 時點數值開新分頁看該台趨勢（`?m=<chart>&tool=APAN01`）
+- **重新整理**（右上角）重新讀取所有 JSON；`[page] refresh_sec` 設自動更新間隔（最小 30 秒，瀏覽器分頁在背景時暫停）
+- **全螢幕**（右上角或快捷鍵 F，Esc 離開）
+
+**判定規則**
+
+| 項目 | 規則 |
+|---|---|
+| 量測狀態 | In_tool 與 In_db 的 lot_id 相同 → 已量測；lot 不同且 In_tool 較晚 → **待量測**（控片過了機台、還沒量出來）；lot 不同但 In_db 同時或較晚 → 已量測；只有 In_tool → 待量測 |
+| 待量測 | 數值欄顯示上一筆 In_db 的結果（變淡、標「上次」），超規照樣算進總表；等待超過 `pending_warn_hours` 標黃 |
+| 數值 ↔ spec | `v` 的 key（例 `m1bf_z`）對應 spec 的 `[plot.m1bf_z]`（不分大小寫）；**陣列第 1、2… 個值依序對應那組 `params`**（M1BF_Z_C1、M1BF_Z_C2）；數量不符時機台旁標 ⚠ |
+| spec | 有對應 chart 用 `charts/<名稱>.ini`，沒有時用本檔 `[monitor.<代號>.plot.<key>]`（寫法同 charts）；絕對值 spec、target ± 偏移、依機台 / 機型覆蓋都有效。**大於 upper / 小於 lower 才算超出**，等於界限算正常；spec 沒有的 key 只顯示、不判斷 |
+| 過機期限 | 從 **In_tool 時間**起算（沒有則 In_db）+ `max_days`（`max_days.<機台>` 優先）；剩 `due_warn_hours`（預設 24）以內 → 即將到期（黃色標籤）；超過 → 逾期（只顯示文字） |
+| 時間長度 | 滿一天顯示天數到小數點第一位（無條件捨去，例 `2.4d`）；不到一天顯示整數小時（例 `18h`） |
+| 資料過舊 | JSON 檔修改時間超過 `stale_hours` → 總表標「⚠ 資料過舊」 |
+
+**JSON 格式**（請產生端用 Python `json.dump` 輸出；`print(dict)` 的單引號格式不是 JSON）
+
+```json
+{"updated": "2026-12-06 08:00:00",
+ "data": {"APAN01": {"In_tool": {"d": "2026-12-05 01:00:00", "lot_id": "UXA012345.00"},
+                     "In_db":   {"d": "2026-12-02 11:00:00", "lot_id": "UXB012345.00",
+                                 "v": {"m1bf_z": [3.1, 3.4], "m1bf_ry": [0.2, 0.1]}}}}}
+```
+
+`updated` 可省略（改顯示檔案修改時間）；`data` 這層也可以省略。機台清單以 JSON 為準。
+
+**設定**（`config/scanner_monitor.ini`）
+
+```ini
+[page]
+refresh_sec        = 300    ; 自動更新秒數，0 = 只能手動
+pending_warn_hours = 24
+stale_hours        = 6
+due_warn_hours     = 24
+sample             = Off    ; On = 用內建範例資料看畫面
+model.1980         = "PAN"  ; 沒有 chart 的 monitor 用來分機型
+
+[monitor.m1bf]
+label     = "M1BF"
+json_path = "/data/monitor/M1BF.json"
+chart     = "M1BF"          ; spec 用 charts/M1BF.ini（省略 = 找同名 chart）
+max_days  = 4
+max_days.APAN03 = 3
+
+[monitor.bslr]
+json_path = "/data/monitor/BSLr.json"
+chart     = ""              ; 沒有 chart，spec 寫在下面
+max_days  = 7
+
+[monitor.bslr.plot.bslr_x]
+params    = "BSLr_X_C1, BSLr_X_C2"
+upper_ooc = 3
+upper_oos = 4
+```
+
+| 檔案 | 用途 |
+|---|---|
+| `config/config.ini` `[page.scanner_monitor]` | 頁面登記；只有 EE 在 `[access]`（ADMIN 是 `*`） |
+| `config/scanner_monitor.ini` | 自動更新、警示時數、各 monitor 的 JSON 路徑 / chart / 過機期限 / 自訂 spec |
+| `modules/scanner_monitor/` | controller、設定（MonitorConfig，spec 交給 charts 的 ChartConfig 解析）、讀 JSON（MonitorReader）、判定（MonitorJudge）、view |
+| `public/assets/js/scanner_monitor.js` | 總表（列表 / 矩陣）、頁籤、篩選、自動更新、全螢幕 |
+
+![Scanner Monitor 列表](docs/screenshots/scanner_monitor_list.png)
+
+![Scanner Monitor 矩陣](docs/screenshots/scanner_monitor_matrix.png)
